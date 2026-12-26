@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,49 +8,70 @@
 </head>
 <body>
 
- <nav class="navbar navbar-light bg-light">
+<nav class="navbar navbar-light bg-light">
     <div class="container-fluid">
-        <div class="navbar-header">
-              <a class="navbar-brand" href="{% url 'onlinecourse:index' %}">Home</a>
-        </div>
-        <ul class="nav navbar-nav navbar-right">
-            {% if user.is_authenticated %}
-            <li>
-                <a class="btn btn-link" href="#">{{ user.first_name }}({{ user.username }})</a>
+        <a class="navbar-brand" href="{% url 'onlinecourse:index' %}">Home</a>
+        {% if user.is_authenticated %}
+            <div>
+                {{ user.first_name }} ({{ user.username }})
                 <a class="btn btn-link" href="{% url 'onlinecourse:logout' %}">Logout</a>
-            </li>
-            {% else %}
-            <li>
-                <form class="form-inline" action="{% url 'onlinecourse:login' %}" method="post">
-                    {% csrf_token %}
-                    <div class="input-group">
-                        <input type="text" class="form-control" placeholder="Username" name="username" >
-                        <input type="password" class="form-control" placeholder="Username" name="psw" >
-                        <button class="btn btn-primary" type="submit">Login</button>
-                        <a class="btn btn-link" href="{% url 'onlinecourse:registration' %}">Sign Up</a>
-                    </div>
-                </form>
-            </li>
-            {% endif %}
-        </ul>
+            </div>
+        {% endif %}
     </div>
 </nav>
 
-<div class="container-fluid">
+<div class="container mt-4">
+
     {% if grade > 80 %}
-    <div class="alert alert-success">
-       <!--HINT Display passed info -->
-    </div>
-        {% else %}
+        <div class="alert alert-success">
+            <h4>Congratulations! You passed the exam.</h4>
+        </div>
+    {% else %}
         <div class="alert alert-danger">
-            <!--HINT Display failed info -->
+            <h4>Sorry! You did not pass the exam.</h4>
         </div>
-        <a class="btn btn-link text-danger" href="{% url 'onlinecourse:course_details' course.id %}">Re-test</a>
-        {% endif %}
-        <div class="card-columns-vertical mt-1">
-        <h5 class="">Exam results</h5>
-            <!--HINT Display exam results-->
+        <a class="btn btn-link text-danger"
+           href="{% url 'onlinecourse:course_details' course.id %}">
+            Re-test
+        </a>
+    {% endif %}
+
+    <h4>Exam results</h4>
+
+    <p><strong>Course:</strong> {{ course.name }}</p>
+    <p><strong>Your score:</strong> {{ total_score }} / {{ max_score }}</p>
+    <p><strong>Percentage:</strong> {{ grade|floatformat:2 }}%</p>
+
+    {% for question in questions %}
+        <div class="card mt-3">
+            <div class="card-header">
+                <strong>{{ forloop.counter }}. {{ question.content }}</strong>
+                ({{ question.grade }} marks)
+
+                {% if question.is_correct %}
+                    <span class="text-success">Correct</span>
+                {% else %}
+                    <span class="text-danger">Incorrect</span>
+                {% endif %}
+            </div>
+
+            <div class="card-body">
+                <p><strong>Your answer:</strong></p>
+                {% for choice in question.selected_choices %}
+                    <p>{{ choice.content }}</p>
+                {% empty %}
+                    <p>No answer selected.</p>
+                {% endfor %}
+
+                <p><strong>Correct answer:</strong></p>
+                {% for choice in question.correct_choices %}
+                    <p>{{ choice.content }}</p>
+                {% endfor %}
+            </div>
         </div>
-    </div>
+    {% endfor %}
+
+</div>
 </body>
 </html>
+

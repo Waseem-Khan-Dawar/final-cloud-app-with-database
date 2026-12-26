@@ -1,7 +1,7 @@
 from django.shortcuts import render
 from django.http import HttpResponseRedirect
 # <HINT> Import any new Models here
-from .models import Course, Enrollment
+from .models import Course, Enrollment, Question, Choice, Submission
 from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, render, redirect
 from django.urls import reverse
@@ -110,7 +110,37 @@ def enroll(request, course_id):
          # Collect the selected choices from exam form
          # Add each selected choice object to the submission object
          # Redirect to show_exam_result with the submission id
-#def submit(request, course_id):
+def submit(request, course_id):
+    if request.method != 'POST':
+        return HttpResponseRedirect(
+            reverse('onlinecourse:course_details', args=(course_id,))
+        )
+
+    course = get_object_or_404(Course, pk=course_id)
+
+    enrollment = get_object_or_404(
+        Enrollment,
+        user=request.user,
+        course=course
+    )
+
+    submission = Submission.objects.create(enrollment=enrollment)
+
+    submitted_answers = extract_answers(request)
+
+    choices = Choice.objects.filter(
+        id__in=submitted_answers,
+        question__lesson__course=course
+    )
+
+    submission.choices.set(choices)
+
+    return HttpResponseRedirect(
+        reverse(
+            'onlinecourse:exam_result',
+            args=(course.id, submission.id)
+        )
+    )
 
 
 # An example method to collect the selected choices from the exam form from the request object
@@ -130,7 +160,59 @@ def extract_answers(request):
         # Get the selected choice ids from the submission record
         # For each selected choice, check if it is a correct answer or not
         # Calculate the total score
-#def show_exam_result(request, course_id, submission_id):
+def show_exam_result(request, course_id, submission_id):
+    course = get_object_or_404(Course, pk=course_id)
 
+    submission = get_object_or_404(
+        Submission,
+        pk=submission_id,
+        enrollment__course=course
+    )
+
+    selected_choices = submission.choices.all()
+
+    questions = Question.objects.filter(
+        lesson__course=course
+    ).order_by('lesson__order', 'id')
+
+    total_score = 0
+    max_score = 0
+
+    for question in questions:
+        max_score += question.grade
+
+        question.selected_choices = selected_choices.filter(
+            question=question
+        )
+
+        question.correct_choices = question.choice_set.filter(
+            is_correct=True
+        )
+
+        selected_ids = question.selected_choices.values_list(
+            'id', flat=True
+        )
+
+        question.is_correct = question.is_get_score(selected_ids)
+
+        if question.is_correct:
+            total_score += question.grade
+
+    grade = (total_score / max_score * 100) if max_score > 0 else 0
+
+    context = {
+        'course': course,
+        'submission': submission,
+        'questions': questions,
+        'total_score': total_score,
+        'max_score': max_score,
+        'grade': grade,
+    }
+
+    return render(
+        request,
+        'onlinecourse/exam_result_bootstrap.html',
+        context
+    )
 
 

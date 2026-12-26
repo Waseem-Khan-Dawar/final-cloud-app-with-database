@@ -50,7 +50,50 @@
                     </div>
                 {% endfor %}
             </div>
-            <!-- Course detail template changes go here -->
+            <!-- Exam section -->
+{% if user.is_authenticated %}
+    <div class="mt-4">
+        <h3>Course Exam</h3>
+
+        <form action="{% url 'onlinecourse:submit' course.id %}" method="post">
+            {% csrf_token %}
+
+            {% for lesson in course.lesson_set.all %}
+                {% for question in lesson.question_set.all %}
+                    <div class="card mt-3">
+                        <div class="card-header">
+                            <strong>{{ question.content }}</strong>
+                            ({{ question.grade }} marks)
+                        </div>
+
+                        <div class="card-body">
+                            {% for choice in question.choice_set.all %}
+                                <div class="form-check">
+                                    <input
+                                        class="form-check-input"
+                                        type="radio"
+                                        name="choice{{ question.id }}"
+                                        value="{{ choice.id }}"
+                                        required
+                                    >
+                                    <label class="form-check-label">
+                                        {{ choice.content }}
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endfor %}
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary mt-3">
+                Submit Exam
+            </button>
+        </form>
+    </div>
+{% else %}
+    <p>Please log in to take the exam.</p>
+{% endif %}
     </div>
 </body>
 </html>
