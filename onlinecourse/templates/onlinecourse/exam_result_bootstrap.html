@@ -45,7 +45,7 @@
     {% for question in questions %}
         <div class="card mt-3">
             <div class="card-header">
-                <strong>{{ forloop.counter }}. {{ question.content }}</strong>
+                <strong>{{ forloop.counter }}. {{ question.question_text }}</strong>
                 ({{ question.grade }} marks)
 
                 {% if question.is_correct %}
@@ -58,14 +58,14 @@
             <div class="card-body">
                 <p><strong>Your answer:</strong></p>
                 {% for choice in question.selected_choices %}
-                    <p>{{ choice.content }}</p>
+                    <p>{{ choice.choice_text }}</p>
                 {% empty %}
                     <p>No answer selected.</p>
                 {% endfor %}
 
                 <p><strong>Correct answer:</strong></p>
                 {% for choice in question.correct_choices %}
-                    <p>{{ choice.content }}</p>
+                    <p>{{ choice.choice_text }}</p>
                 {% endfor %}
             </div>
         </div>
